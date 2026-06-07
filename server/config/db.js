@@ -14,6 +14,7 @@ if (process.env.MYSQL_URL) {
     waitForConnections: true,
     connectionLimit: 15,
     queueLimit: 0,
+    connectTimeout: 10000,
   });
 }
 
