@@ -1,7 +1,11 @@
+const bcrypt = require('bcryptjs');
 const db = require('./config/db');
 
 async function seed() {
   try {
+    const salt = await bcrypt.genSalt(12);
+    const companyPass = await bcrypt.hash('company123', salt);
+    const adminPass = await bcrypt.hash('admin123', salt);
 
     await db.query('SET FOREIGN_KEY_CHECKS = 0');
     await db.query('DELETE FROM notifications');
@@ -17,11 +21,11 @@ async function seed() {
 
     await db.query(
       'INSERT INTO users (username, password, role, full_name, email) VALUES (?, ?, ?, ?, ?)',
-      ['company', 'company123', 'company_admin', 'Company Admin', 'company@smartlight.com']
+      ['company', companyPass, 'company_admin', 'Company Admin', 'company@smartlight.com']
     );
     await db.query(
       'INSERT INTO users (username, password, role, full_name, email) VALUES (?, ?, ?, ?, ?)',
-      ['admin', 'admin123', 'admin', 'System Admin', 'admin@smartlight.com']
+      ['admin', adminPass, 'admin', 'System Admin', 'admin@smartlight.com']
     );
 
     await db.query(

@@ -1,5 +1,8 @@
+const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { logActivity } = require('../middleware/ipLogger');
+
+const SALT_ROUNDS = 12;
 
 exports.getAll = async (req, res) => {
   try {
@@ -72,7 +75,9 @@ exports.remove = async (req, res) => {
 
 exports.resetPassword = async (req, res) => {
   try {
-    await db.query('UPDATE users SET password = ? WHERE user_id = ?', ['default123', req.params.id]);
+    const salt = await bcrypt.genSalt(SALT_ROUNDS);
+    const hashedPassword = await bcrypt.hash('default123', salt);
+    await db.query('UPDATE users SET password = ? WHERE user_id = ?', [hashedPassword, req.params.id]);
     res.json({ message: 'Password reset to default123' });
   } catch (err) {
     console.error(err);
