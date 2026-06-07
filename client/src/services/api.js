@@ -1,4 +1,6 @@
 import axios from 'axios';
+import toast from 'react-hot-toast';
+import { clearSession } from '../utils/session';
 
 const base = import.meta.env.VITE_API_URL;
 const api = axios.create({ baseURL: base ? `${base}/api` : '/api' });
@@ -13,9 +15,9 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+      clearSession();
+      toast.error('Session expired. Redirecting to login...');
+      setTimeout(() => { window.location.href = '/login'; }, 1000);
     }
     return Promise.reject(err);
   }

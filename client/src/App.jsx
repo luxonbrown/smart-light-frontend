@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from './context/ThemeContext';
+import { isAuthenticated, clearSession } from './utils/session';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import AdminDashboard from './pages/admin/Dashboard';
@@ -17,23 +18,29 @@ import CompanyLogs from './pages/company/Logs';
 import CompanySettings from './pages/company/Settings';
 
 function PrivateRoute({ children }) {
-  const token = localStorage.getItem('token');
-  if (!token) return <Navigate to="/login" />;
+  if (!isAuthenticated()) {
+    clearSession();
+    return <Navigate to="/login" state={{ expired: true }} />;
+  }
   return children;
 }
 
 function AdminRoute({ children }) {
-  const token = localStorage.getItem('token');
+  if (!isAuthenticated()) {
+    clearSession();
+    return <Navigate to="/login" state={{ expired: true }} />;
+  }
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  if (!token) return <Navigate to="/login" />;
   if (user.role !== 'admin') return <Navigate to="/company/dashboard" />;
   return children;
 }
 
 function CompanyRoute({ children }) {
-  const token = localStorage.getItem('token');
+  if (!isAuthenticated()) {
+    clearSession();
+    return <Navigate to="/login" state={{ expired: true }} />;
+  }
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  if (!token) return <Navigate to="/login" />;
   if (user.role !== 'company_admin') return <Navigate to="/dashboard" />;
   return children;
 }
