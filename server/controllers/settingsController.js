@@ -1,8 +1,5 @@
-const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { logActivity } = require('../middleware/ipLogger');
-
-const SALT_ROUNDS = 12;
 
 exports.updateUsername = async (req, res) => {
   const { currentUsername, newUsername } = req.body;
@@ -44,12 +41,9 @@ exports.updatePassword = async (req, res) => {
     const [rows] = await db.query('SELECT * FROM users WHERE user_id = ?', [req.user.id]);
     if (rows.length === 0) return res.status(404).json({ message: 'User not found' });
 
-    const isMatch = await bcrypt.compare(currentPassword, rows[0].password);
-    if (!isMatch) return res.status(400).json({ message: 'Current password is incorrect' });
+    if (currentPassword !== rows[0].password) return res.status(400).json({ message: 'Current password is incorrect' });
 
-    const salt = await bcrypt.genSalt(SALT_ROUNDS);
-    const hashedPassword = await bcrypt.hash(newPassword, salt);
-    await db.query('UPDATE users SET password = ? WHERE user_id = ?', [hashedPassword, req.user.id]);
+    await db.query('UPDATE users SET password = ? WHERE user_id = ?', [newPassword, req.user.id]);
 
     await logActivity(
       req.user.id, req.user.username, 'UPDATE_SETTINGS',

@@ -1,9 +1,6 @@
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const { logActivity } = require('../middleware/ipLogger');
-
-const SALT_ROUNDS = 12;
 
 exports.login = async (req, res) => {
   const { username, password } = req.body;
@@ -23,8 +20,7 @@ exports.login = async (req, res) => {
       return res.status(403).json({ message: 'Account is blocked. Contact company admin.' });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    if (password !== user.password) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
@@ -77,14 +73,11 @@ exports.register = async (req, res) => {
       return res.status(409).json({ message: 'Username already exists' });
     }
 
-    const salt = await bcrypt.genSalt(SALT_ROUNDS);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
     const ip = req.clientIp || req.ip;
 
     const [result] = await db.query(
       'INSERT INTO users (username, password, role, full_name, email, ip_address) VALUES (?, ?, ?, ?, ?, ?)',
-      [username, hashedPassword, 'admin', full_name || '', email || '', ip]
+      [username, password, 'admin', full_name || '', email || '', ip]
     );
 
     await logActivity(
