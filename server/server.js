@@ -82,23 +82,25 @@ app.get('/test-db', async (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-async function initDB() {
-  await db.query(`CREATE TABLE IF NOT EXISTS notifications (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    message TEXT,
-    type VARCHAR(50) DEFAULT 'feedback',
-    reference_id INT,
-    is_read TINYINT(1) DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-  )`);
-  console.log('Database tables ready');
-}
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+  initDB();
+});
 
-initDB()
-  .then(() => app.listen(PORT, () => console.log(`Server running on port ${PORT}`)))
-  .catch((err) => {
+async function initDB() {
+  try {
+    await db.query(`CREATE TABLE IF NOT EXISTS notifications (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      message TEXT,
+      type VARCHAR(50) DEFAULT 'feedback',
+      reference_id INT,
+      is_read TINYINT(1) DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+    console.log('Database tables ready');
+  } catch (err) {
     console.error('DB init warning (non-fatal):', err.message);
-    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-  });
+  }
+}
