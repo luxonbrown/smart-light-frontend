@@ -1,9 +1,6 @@
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const { logActivity } = require('../middleware/ipLogger');
-
-const SALT_ROUNDS = 12;
 
 function sanitize(str) {
   return str.replace(/[<>"'&]/g, '');
@@ -27,8 +24,7 @@ exports.login = async (req, res) => {
       return res.status(403).json({ message: 'Account is blocked. Contact company admin.' });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    if (password !== user.password) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
@@ -71,12 +67,8 @@ exports.register = async (req, res) => {
     return res.status(400).json({ message: 'Username and password are required' });
   }
 
-  if (password.length < 8) {
-    return res.status(400).json({ message: 'Password must be at least 8 characters' });
-  }
-
-  if (!/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-    return res.status(400).json({ message: 'Password must contain at least one uppercase letter and one number' });
+  if (password.length < 6) {
+    return res.status(400).json({ message: 'Password must be at least 6 characters' });
   }
 
   const safeUsername = sanitize(username);
@@ -87,14 +79,11 @@ exports.register = async (req, res) => {
       return res.status(409).json({ message: 'Username already exists' });
     }
 
-    const salt = await bcrypt.genSalt(SALT_ROUNDS);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
     const ip = req.clientIp || req.ip;
 
     const [result] = await db.query(
       'INSERT INTO users (username, password, role, full_name, email, ip_address) VALUES (?, ?, ?, ?, ?, ?)',
-      [safeUsername, hashedPassword, 'admin', sanitize(full_name || ''), sanitize(email || ''), ip]
+      [safeUsername, password, 'admin', sanitize(full_name || ''), sanitize(email || ''), ip]
     );
 
     await logActivity(
